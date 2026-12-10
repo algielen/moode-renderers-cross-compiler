@@ -13,7 +13,9 @@ import tarfile
 import tempfile
 import urllib.request
 
-DEBIAN_AIRPLAY_URL = "https://deb.debian.org/debian/pool/main/s/shairport-sync/shairport-sync_5.1~dev~git20260518-1.debian.tar.xz"
+# The pool copy was removed from deb.debian.org (404); use the immutable Debian
+# snapshot (same DEBIAN_SNAPSHOT as the Dockerfile). DEBIAN_AIRPLAY_SHA256 still guards it.
+DEBIAN_AIRPLAY_URL = "https://snapshot.debian.org/archive/debian/20261010T000000Z/pool/main/s/shairport-sync/shairport-sync_5.1~dev~git20260518-1.debian.tar.xz"
 DEBIAN_AIRPLAY_SHA256 = "0de7ff590298c3b1384ef37e6676fb898d8d2a22f34e62801461f1182aed0fc0"
 
 

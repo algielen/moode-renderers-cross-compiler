@@ -40,7 +40,8 @@ for path in manifests:
             raise RuntimeError(f"Binary reports an unexpected version: {name}")
         help_text = subprocess.check_output([*command, "-h" if name == "nqptp" else "--help"], text=True)
         if name != "nqptp":
-            cli.check_help(help_text, manifest["profile"]["renderer"])
+            cli.check_help(help_text, manifest["profile"]["renderer"],
+                           moode_version=manifest["profile"]["moode_version"])
         else:
             if not Path("/lib/systemd/system/nqptp.service").is_file():
                 raise RuntimeError("NQPTP systemd unit is missing")

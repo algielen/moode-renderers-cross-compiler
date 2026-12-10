@@ -2,7 +2,7 @@
 
 Build a moOde renderer on your PC, then copy its Debian package to your Raspberry Pi. The Pi does no compilation.
 
-Cross-compile **Spotify Connect, AirPlay, and Qobuz Connect** for moOde on **Trixie ARM64**. Profiles cover moOde **10.2.0–10.3.6**, with Qobuz available from **10.3.4**. The compiler runs on an AMD64 Linux container host, including Windows with Docker Desktop or WSL's `wslc`. Plain WSL needs a container engine; WSL alone is insufficient. No host toolchain or Python installation is needed.
+Cross-compile **Spotify Connect, AirPlay, and Qobuz Connect** for moOde on **Trixie ARM64**. Profiles cover moOde **10.2.0–10.3.6 and 10.3.8** (10.3.7 has no profile), with Qobuz available from **10.3.4**. The compiler runs on an AMD64 Linux container host, including Windows with Docker Desktop or WSL's `wslc`. Plain WSL needs a container engine; WSL alone is insufficient. No host toolchain or Python installation is needed.
 
 ## Build a renderer
 
@@ -10,7 +10,7 @@ Repository code uses the [MIT license](LICENSE). Renderer binaries and the compi
 
 The first corrected release, [v0.1.2](https://github.com/algielen/moode-renderers-cross-compiler/releases/tag/v0.1.2), provides **Spotify for moOde 10.2.0**, with
 matching source and notice archives. Its librespot recipe is identical across
-10.2.0–10.3.6, so those profiles reuse the same download. New release artifacts
+all profiled releases (10.2.0–10.3.6, 10.3.8), so those profiles reuse the same download. New release artifacts
 are produced only for unpublished, explicitly cleared recipes. AirPlay downloads are deferred for licensing
 clarification. The local compiler continues to support all listed profiles.
 
@@ -36,7 +36,7 @@ wslc run --rm `
   build --pi-model 3b+ --moode-version 10.3.6
 ```
 
-Set `--moode-version` to your installed release. Release tags such as `r1020`, `r1020fix`, and `r1036` are also accepted. These inputs select the architecture, source commit, dependencies, and package version; they do not build the latest upstream release. See the [release profiles](docs/profiles.md) for the full list. Unsupported releases and models fail before compilation.
+Set `--moode-version` to your installed release. Release tags such as `r1020`, `r1020fix`, `r1036`, and `r1038` are also accepted. These inputs select the architecture, source commit, dependencies, and package version; they do not build the latest upstream release. See the [release profiles](docs/profiles.md) for the full list. Unsupported releases and models fail before compilation.
 
 Supported Pi models share the same baseline ARM64 executable for a given profile
 and renderer. `--pi-model` controls compatibility checks, validation status and
@@ -48,9 +48,9 @@ Choose a renderer with `--renderer` (default: `librespot`):
 
 | Renderer | Packages built | moOde versions |
 | --- | --- | --- |
-| `librespot` (or `spotify`) | librespot | 10.2.0–10.3.6 |
-| `airplay` | shairport-sync **and nqptp** | 10.2.0–10.3.6 |
-| `qobuz` | qbzd on 10.3.4; pibuz on 10.3.5–10.3.6 | 10.3.4–10.3.6 |
+| `librespot` (or `spotify`) | librespot | 10.2.0–10.3.6, 10.3.8 |
+| `airplay` | shairport-sync **and nqptp** | 10.2.0–10.3.6, 10.3.8 |
+| `qobuz` | qbzd on 10.3.4; pibuz 2.5.1 on 10.3.5–10.3.6; pibuz 2.9.0 on 10.3.8 | 10.3.4–10.3.6, 10.3.8 |
 
 For example, build AirPlay into a separate output directory:
 
@@ -199,7 +199,9 @@ build, upload or draft; the workflow summary shows reuse and blocked packages.
 Do not combine release selection with **Verify every profile**.
 
 Currently librespot reuses v0.1.2. Pibuz first appears in 10.3.5 and matches 10.3.6;
-its reviewed recipe is published in v0.1.3 and is reused by both profiles. Historical qbzd
+its reviewed recipe is published in v0.1.3 and is reused by both profiles. 10.3.8 pins
+pibuz 2.9.0-1moode1, a new recipe that is not yet cleared: it builds locally through its
+profile but produces no release artifact until reviewed. Historical qbzd
 and AirPlay remain blocked. Do not clear a new recipe from its top-level license
 alone. After publishing a reviewed recipe, record its receipt in the policy.
 Policy-only receipt/clearance edits run lightweight checks without rebuilding the

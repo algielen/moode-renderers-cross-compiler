@@ -22,6 +22,19 @@ Build moOde's on-demand renderer packages on an AMD64 workstation for a Raspberr
 - `docs/profiles.md`: release audit and source links. `docs/validation.md`: measured validation and its limits.
 - `.github/workflows/build.yml`: CI matrix runner, default release artifacts and GHCR publishing.
 
+## Release policy
+
+`compiler/release-policy.json` governs publication clearance and release-package selection (`tests/release_policy.py`, used by `select_profiles.py`, `ci_verification.py`, `check_release_scope.py`, `release_notes.py`; see `docs/licensing.md` and README). It has two parts: `reviewed_build_inputs` and per-recipe `approvals`/`published` entries. Clearance matches the full recipe identity (target, distribution, architecture, package pin, features, build env); never infer it from top-level licenses.
+
+- `reviewed_build_inputs` pins the sha256 of `Dockerfile`, `compiler/recipes.py`, `compiler/compliance.py` and `compiler/license_policy.py`. Changing any of those files makes `cleared()` raise `Release clearance requires review of changed build input: <name>` and fails the plan tests. After reviewing the change, record its new digest in the same commit:
+
+  ```powershell
+  python3 -c "import hashlib; print(hashlib.sha256(open('<path>', encoding='utf-8-sig').read().replace('\r\n','\n').encode()).hexdigest())"
+  ```
+
+  The digest is over the text content with CRLF normalized to LF, not over the git blob. `compiler/release-policy.json` itself is excluded from the shared-path trigger in `tests/select_profiles.py`, so recording a digest does not force the full matrix (precedent: `661d4b3`, `d637749`).
+- A new or changed recipe stays blocked until an `approvals` entry with `status: "cleared"` plus `review`/`evidence` is added; after a verified publication, record the exact recipe and release receipt in `published` so later runs reuse it instead of rebuilding.
+
 ## Creating a release profile
 
 1. **Audit the actual moOde release.** Resolve its release tag to a full commit SHA. At that commit, inspect `var/local/www/db/moode-sqlite3.db.sql`, `www/inc/renderer.php`, `usr/local/bin/moodeutl` and `www/relnotes.txt`. Record the renderer's availability, package name/version, launch arguments and installation contract. Use the matching historical recipes in `moode-player/pkgbuild`; current `master` may describe a newer build.

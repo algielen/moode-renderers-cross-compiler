@@ -63,8 +63,20 @@ jobs:
           printf 'New builds: %s\n\nReuse existing releases: %s\n\nNot cleared: %s\n' \
             "$NEW_PACKAGES" "$REUSED_PACKAGES" "$BLOCKED_PACKAGES" >> "$GITHUB_STEP_SUMMARY"
 
-  verify:
+  preflight:
+    name: Check remote build resources
     needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail fast if a pinned remote resource is unavailable
+        env:
+          VERSIONS: ${{ needs.plan.outputs.versions }}
+        run: python3 tests/check_remote_resources.py --versions-json "$VERSIONS"
+
+  verify:
+    needs: [plan, preflight]
     if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-24.04
     # Source/notice exports are part of verification; a cold full matrix exceeds one hour.

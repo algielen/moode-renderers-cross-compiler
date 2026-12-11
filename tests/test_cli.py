@@ -16,7 +16,7 @@ spec.loader.exec_module(cli)
 
 class ProfileTests(unittest.TestCase):
     def test_all_releases_since_on_device_build_introduction(self):
-        expected = {f"10.2.{patch}" for patch in range(5)} | {f"10.3.{patch}" for patch in range(7)}
+        expected = {f"10.2.{patch}" for patch in range(5)} | {f"10.3.{patch}" for patch in range(7)} | {"10.3.8"}
         all_profiles = cli.profiles()
         self.assertEqual({p["moode_version"] for p in all_profiles}, expected)
         seen = set()
@@ -30,8 +30,9 @@ class ProfileTests(unittest.TestCase):
                         self.assertEqual(selected["moode_version"], profile["moode_version"])
                         self.assertEqual(selected["packages"], profile["renderers"][renderer]["packages"])
             self.assertRegex(profile["moode_commit"], r"^[0-9a-f]{40}$")
-            if profile["moode_version"] != "10.3.6":
-                for renderer in profile["renderers"].values():
+            for renderer_name, renderer in profile["renderers"].items():
+                # 10.3.6 validated every renderer on 3b+; 10.3.8 qobuz was validated on 3b+ on 2026-12-10.
+                if profile["moode_version"] != "10.3.6" and (profile["moode_version"], renderer_name) != ("10.3.8", "qobuz"):
                     self.assertEqual(renderer["validated_models"], [])
 
     def test_corrected_1020_image_uses_the_same_renderer_profile(self):
@@ -49,15 +50,23 @@ class ProfileTests(unittest.TestCase):
                 cli.select_profile(version, model)
 
     def test_airplay_versions_and_timing_daemon(self):
-        expected = {"10.2.0": "5.0.4", "10.3.1": "5.0.4", "10.3.2": "5.2.1",
-                    "10.3.3": "5.2.1", "10.3.4": "5.5.1", "10.3.5": "5.5.2", "10.3.6": "5.5.2"}
-        for version, shairport in expected.items():
+        expected = {"10.2.0": ("5.0.4-1moode1", "1.2.6-1moode1"),
+                    "10.3.1": ("5.0.4-1moode1", "1.2.6-1moode1"),
+                    "10.3.2": ("5.2.1-1moode1", "1.2.6-1moode1"),
+                    "10.3.3": ("5.2.1-1moode1", "1.2.6-1moode1"),
+                    "10.3.4": ("5.5.1-1moode1", "1.2.6-1moode1"),
+                    "10.3.5": ("5.5.2-1moode1", "1.2.6-1moode1"),
+                    "10.3.6": ("5.5.2-1moode1", "1.2.6-1moode1"),
+                    "10.3.8": ("5.6.2-3moode1", "1.2.9-1moode1")}
+        for version, (shairport, nqptp) in expected.items():
             with self.subTest(version=version):
                 packages = cli.select_profile(version, "3b+", "airplay")["packages"]
                 self.assertEqual([(p["name"], p["package_version"]) for p in packages],
-                                 [("shairport-sync", shairport + "-1moode1"), ("nqptp", "1.2.6-1moode1")])
+                                 [("shairport-sync", shairport), ("nqptp", nqptp)])
 
     def test_qobuz_availability_and_rename(self):
+        expected_versions = {"10.3.4": "2.0.2-1moode1", "10.3.5": "2.5.1-1moode1",
+                             "10.3.6": "2.5.1-1moode1", "10.3.8": "2.9.0-1moode1"}
         for profile in cli.profiles():
             version = profile["moode_version"]
             if tuple(map(int, version.split("."))) < (10, 3, 4):
@@ -66,6 +75,13 @@ class ProfileTests(unittest.TestCase):
             else:
                 package = cli.select_profile(version, "3b+", "qobuz")["packages"][0]
                 self.assertEqual(package["name"], "qbzd" if version == "10.3.4" else "pibuz")
+                self.assertEqual(package["package_version"], expected_versions[version])
+
+    def test_r1038_alias_selects_pibuz_290(self):
+        profile = cli.select_profile("r1038", "3b+", "qobuz")
+        self.assertEqual(profile, cli.select_profile("10.3.8", "3b+", "qobuz"))
+        self.assertEqual(profile["packages"][0]["package_version"], "2.9.0-1moode1")
+        self.assertEqual(profile["packages"][0]["source_commit"], "aaabba7a0ad47f9ca1996d9b02ea695f3ffbafed")
 
     def test_spotify_alias_is_backwards_compatible(self):
         self.assertEqual(cli.select_profile("r1036", "3b+", "spotify"), cli.select_profile("10.3.6", "3b+"))
@@ -74,6 +90,14 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "--onevent"):
             cli.check_help(" ".join(option for option in cli.REQUIRED_OPTIONS if option != "--onevent"))
         cli.check_help(" ".join(cli.REQUIRED_OPTIONS))
+
+    def test_qobuz_help_requirements_follow_the_release_contract(self):
+        base = "run watch settings"
+        with self.assertRaisesRegex(ValueError, "qconnect"):
+            cli.check_help(base, "qobuz", "10.3.6")
+        cli.check_help(base + " qconnect", "qobuz", "10.3.6")
+        # From 10.3.8 moOde only uses `pibuz settings set qconnect.*`; pibuz 2.9.0 hides the verb.
+        cli.check_help(base, "qobuz", "10.3.8")
 
     def test_cli_fails_before_building_invalid_target(self):
         result = subprocess.run([sys.executable, str(ROOT / "compiler/cli.py"), "build",

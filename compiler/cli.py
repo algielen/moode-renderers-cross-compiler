@@ -54,9 +54,18 @@ def capture(command, **kwargs):
     return subprocess.check_output(list(map(str, command)), text=True, **kwargs).strip()
 
 
-def check_help(help_text, renderer="librespot"):
-    options = REQUIRED_OPTIONS if renderer == "librespot" else (
-        ["--name", "--configfile", "--output"] if renderer == "airplay" else ["run", "watch", "settings", "qconnect"])
+def check_help(help_text, renderer="librespot", moode_version=None):
+    if renderer == "librespot":
+        options = REQUIRED_OPTIONS
+    elif renderer == "airplay":
+        options = ["--name", "--configfile", "--output"]
+    else:
+        options = ["run", "watch", "settings"]
+        # moOde releases before 10.3.8 also start Qobuz with `pibuz qconnect enable`;
+        # from 10.3.8 renderer.php only uses `pibuz settings set qconnect.*`, and pibuz
+        # 2.9.0 hides that deprecated verb from --help.
+        if moode_version is None or tuple(map(int, moode_version.split("."))) < (10, 3, 8):
+            options.append("qconnect")
     missing = [option for option in options if option not in help_text]
     if missing:
         raise ValueError("Binary lacks moOde CLI options: " + ", ".join(missing))
@@ -228,7 +237,8 @@ def inspect_pi(args):
                     if "-V" not in help_text or "-h" not in help_text:
                         raise ValueError("NQPTP lacks its informational CLI flags")
                 else:
-                    check_help(help_text, "librespot" if args.renderer == "spotify" else args.renderer)
+                    check_help(help_text, "librespot" if args.renderer == "spotify" else args.renderer,
+                               moode_version=args.moode_version)
                 print("Binary runs on the Pi and supports moOde's renderer CLI options.")
             finally:
                 ssh_command(client, f"rm -f -- {shlex.quote(remote_dir + '/renderer')}; rmdir -- {shlex.quote(remote_dir)}")

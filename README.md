@@ -200,8 +200,8 @@ Do not combine release selection with **Verify every profile**.
 
 Currently librespot reuses v0.1.2. Pibuz first appears in 10.3.5 and matches 10.3.6;
 its reviewed recipe is published in v0.1.3 and is reused by both profiles. 10.3.8 pins
-pibuz 2.9.0-1moode1, a new recipe that is not yet cleared: it builds locally through its
-profile but produces no release artifact until reviewed. Historical qbzd
+pibuz 2.9.0-1moode1, a new recipe cleared by owner review on 2026-12-11: it builds
+through its profile and produces a release artifact in v0.1.5. Historical qbzd
 and AirPlay remain blocked. Do not clear a new recipe from its top-level license
 alone. After publishing a reviewed recipe, record its receipt in the policy.
 Policy-only receipt/clearance edits run lightweight checks without rebuilding the

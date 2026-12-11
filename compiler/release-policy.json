@@ -53,6 +53,29 @@
       },
       "review": "docs/licensing.md",
       "evidence": "Source, notice and dependency review complete; owner approved publication on 2026-10-26"
+    },
+    {
+      "status": "cleared",
+      "recipe": {
+        "target": "aarch64-unknown-linux-gnu",
+        "distribution": "trixie",
+        "architecture": "arm64",
+        "package": {
+          "name": "pibuz",
+          "package_version": "2.9.0-1moode1",
+          "source_url": "https://github.com/PhilipVinc/pibuz.git",
+          "source_tag": "v2.9.0",
+          "source_commit": "aaabba7a0ad47f9ca1996d9b02ea695f3ffbafed",
+          "build_system": "cargo",
+          "db_type": "qobuz-connect",
+          "cargo_package": "pibuz",
+          "workspace": ".",
+          "features": [],
+          "rust_toolchain": "1.94.0"
+        }
+      },
+      "review": "docs/licensing.md",
+      "evidence": "Source, notice and dependency review complete; owner approved publication on 2026-12-11"
     }
   ],
   "published": [
